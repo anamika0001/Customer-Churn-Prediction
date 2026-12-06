@@ -1,0 +1,41 @@
+# Virtual environments
+churn-ml-env/
+venv/
+.venv/
+env/
+
+# Raw and processed full datasets (privacy & size — demo sample stays tracked)
+Data/raw/
+Data/processed/
+
+# Individual customer-level test predictions (aggregate dashboard_metrics.json stays tracked)
+reports/test_predictions.csv
+
+# Credentials and secret files
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+*secrets*
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Backup, log, and temporary files
+*.bak
+*_backup.ipynb
+*.tmp
+*.log

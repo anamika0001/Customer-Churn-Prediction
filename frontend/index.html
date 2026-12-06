@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telco Customer Churn Prediction & Model Comparison</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #2b384e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --success: #10b981;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 18px 24px; }
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .title h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title p { font-size: 0.85rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      border-color: transparent;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.08rem; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .card h3 { font-size: 0.95rem; margin-bottom: 10px; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border: none;
+      color: #fff;
+      padding: 11px 20px;
+      font-size: 0.95rem;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .field select, .field input {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+    .field select:focus, .field input:focus { outline: none; border-color: var(--accent); }
+
+    .gauge-wrap { text-align: center; padding: 14px 0; }
+    .prob-big { font-size: 2.7rem; font-weight: 800; letter-spacing: -0.03em; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-danger { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-success { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .bar-bg { height: 12px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 12px 0 6px; position: relative; }
+    .bar-fill { height: 100%; transition: width 0.35s ease; border-radius: 999px; }
+
+    .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .mini-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .mini-box .lbl { font-size: 0.74rem; color: var(--muted); }
+    .mini-box .val { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+
+    ul.tips { margin-top: 8px; padding-left: 18px; font-size: 0.86rem; color: #cbd5e1; }
+    ul.tips li { margin-bottom: 6px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(30, 41, 59, 0.5); }
+    tr.highlight { background: rgba(56, 189, 248, 0.09); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .h-bar-row { display: grid; grid-template-columns: 155px 1fr 70px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+    .h-bar-track { background: var(--surface-2); height: 10px; border-radius: 999px; overflow: hidden; }
+    .h-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); border-radius: 999px; }
+
+    .slider-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 12px 0; }
+    input[type="range"] { flex: 1; min-width: 220px; accent-color: var(--accent); }
+
+    .cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .cm-cell { background: var(--surface-2); padding: 12px; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+    .cm-cell .big { font-size: 1.35rem; font-weight: 700; }
+
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
+    @media (max-width: 520px) { .gallery { grid-template-columns: 1fr; } }
+    .fig-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      cursor: zoom-in;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .fig-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .fig-card img { width: 100%; height: 310px; object-fit: contain; border-radius: 8px; background: #fff; margin-top: 8px; display: block; padding: 6px; }
+    .fig-card .fig-title { font-weight: 600; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; }
+    .fig-card .fig-hint { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal.open { display: flex; }
+    .modal-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 1050px;
+      width: 100%;
+      padding: 18px;
+    }
+    .modal-inner img { width: 100%; max-height: 78vh; object-fit: contain; background: #fff; border-radius: 8px; margin-top: 10px; }
+    .compare-bar-group { display: grid; grid-template-columns: 140px 1fr 1fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 0.84rem; }
+    .mini-track { background: var(--surface-2); height: 9px; border-radius: 999px; overflow: hidden; margin-top: 3px; }
+    .mini-fill { height: 100%; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <div class="title">
+        <h1>Telco Customer Churn Prediction &amp; Model Comparison</h1>
+        <p>Interactive ML Frontend backed by saved <strong>Gradient Boosting</strong> pipeline (IBM Telco Dataset • 7,043 customers)</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('predict', this)">1. Live Predictor</button>
+        <button class="tab-btn" onclick="switchTab('compare', this)">2. Model Comparison &amp; Tuning</button>
+        <button class="tab-btn" onclick="switchTab('insights', this)">3. Feature Importance &amp; Charts</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Selected Best Model</div>
+        <div class="kpi-val" id="kpi-model">—</div>
+        <div class="kpi-sub">Tuned via RandomizedSearchCV</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">CV Average Precision</div>
+        <div class="kpi-val" id="kpi-cv-ap">—</div>
+        <div class="kpi-sub">Primary imbalanced metric (5-fold)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Test ROC-AUC</div>
+        <div class="kpi-val" id="kpi-roc">—</div>
+        <div class="kpi-sub">Held-out 1,409 test customers</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Test Average Precision</div>
+        <div class="kpi-val" id="kpi-test-ap">—</div>
+        <div class="kpi-sub">Baseline (random) = 0.2654</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Optimal Threshold</div>
+        <div class="kpi-val" id="kpi-thr">—</div>
+        <div class="kpi-sub">Chosen by OOF max F1</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: LIVE PREDICTOR -->
+    <section id="tab-predict" class="section active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>Customer Profile Input</span>
+            <span class="muted" id="sample-actual-badge"></span>
+          </h2>
+          <div class="presets">
+            <button class="btn" onclick="applyPreset('high')">Preset: High-Risk Fiber</button>
+            <button class="btn" onclick="applyPreset('mid')">Preset: Moderate DSL</button>
+            <button class="btn" onclick="applyPreset('low')">Preset: Loyal 2-Year</button>
+            <button class="btn" onclick="loadRandomDemoCustomer()">Load Random Demo Customer</button>
+          </div>
+
+          <form id="predict-form" onsubmit="event.preventDefault(); runPredict();">
+            <div class="form-grid">
+              <div class="field"><label>Contract</label>
+                <select name="Contract">
+                  <option>Month-to-month</option><option>One year</option><option>Two year</option>
+                </select>
+              </div>
+              <div class="field"><label>Tenure (months)</label>
+                <input type="number" name="tenure" min="0" max="72" value="2" onchange="syncTotalCharges()" />
+              </div>
+              <div class="field"><label>Monthly Charges ($)</label>
+                <input type="number" step="0.1" name="MonthlyCharges" min="0" max="200" value="85.5" onchange="syncTotalCharges()" />
+              </div>
+              <div class="field"><label>Total Charges ($)</label>
+                <input type="number" step="0.1" name="TotalCharges" min="0" max="15000" value="171.0" />
+              </div>
+              <div class="field"><label>Internet Service</label>
+                <select name="InternetService" onchange="syncServiceDependencies()">
+                  <option>Fiber optic</option><option>DSL</option><option>No</option>
+                </select>
+              </div>
+              <div class="field"><label>Payment Method</label>
+                <select name="PaymentMethod">
+                  <option>Electronic check</option><option>Mailed check</option>
+                  <option>Bank transfer (automatic)</option><option>Credit card (automatic)</option>
+                </select>
+              </div>
+              <div class="field"><label>Online Security</label>
+                <select name="OnlineSecurity"><option>No</option><option>Yes</option><option>No internet service</option></select>
+              </div>
+              <div class="field"><label>Tech Support</label>
+                <select name="TechSupport"><option>No</option><option>Yes</option><option>No internet service</option></select>
+              </div>
+              <div class="field"><label>Online Backup</label>
+                <select name="OnlineBackup"><option>No</option><option>Yes</option><option>No internet service</option></select>
+              </div>
+              <div class="field"><label>Device Protection</label>
+                <select name="DeviceProtection"><option>No</option><option>Yes</option><option>No internet service</option></select>
+              </div>
+              <div class="field"><label>Streaming TV</label>
+                <select name="StreamingTV"><option>Yes</option><option>No</option><option>No internet service</option></select>
+              </div>
+              <div class="field"><label>Streaming Movies</label>
+                <select name="StreamingMovies"><option>No</option><option>Yes</option><option>No internet service</option></select>
+              </div>
+              <div class="field"><label>Paperless Billing</label>
+                <select name="PaperlessBilling"><option>Yes</option><option>No</option></select>
+              </div>
+              <div class="field"><label>Phone Service</label>
+                <select name="PhoneService" onchange="syncServiceDependencies()"><option>Yes</option><option>No</option></select>
+              </div>
+              <div class="field"><label>Multiple Lines</label>
+                <select name="MultipleLines"><option>No</option><option>Yes</option><option>No phone service</option></select>
+              </div>
+              <div class="field"><label>Senior Citizen</label>
+                <select name="SeniorCitizen"><option value="0">No (0)</option><option value="1">Yes (1)</option></select>
+              </div>
+              <div class="field"><label>Partner</label>
+                <select name="Partner"><option>No</option><option>Yes</option></select>
+              </div>
+              <div class="field"><label>Dependents</label>
+                <select name="Dependents"><option>No</option><option>Yes</option></select>
+              </div>
+              <div class="field"><label>Gender</label>
+                <select name="gender"><option>Female</option><option>Male</option></select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Predict Customer Churn</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Live Prediction Output</h2>
+          <div class="gauge-wrap">
+            <div class="muted">Predicted Churn Probability</div>
+            <div class="prob-big" id="res-prob">—</div>
+            <div class="bar-bg"><div class="bar-fill" id="res-bar" style="width:0%"></div></div>
+            <div style="margin-top:10px;"><span class="badge badge-warn" id="res-risk">Waiting...</span></div>
+          </div>
+
+          <div class="mini-grid">
+            <div class="mini-box">
+              <div class="lbl" id="lbl-dec-opt">Decision @ Optimal (0.297)</div>
+              <div class="val" id="res-dec-opt">—</div>
+            </div>
+            <div class="mini-box">
+              <div class="lbl">Decision @ Default (0.50)</div>
+              <div class="val" id="res-dec-050">—</div>
+            </div>
+          </div>
+
+          <h3 style="margin-top:18px;">Engineered Features Computed</h3>
+          <div class="mini-grid">
+            <div class="mini-box"><div class="lbl">ServiceCount</div><div class="val" id="fe-sc">—</div></div>
+            <div class="mini-box"><div class="lbl">AutomaticPayment</div><div class="val" id="fe-ap">—</div></div>
+            <div class="mini-box"><div class="lbl">TenureGroup</div><div class="val" id="fe-tg">—</div></div>
+            <div class="mini-box"><div class="lbl">AvgMonthlySpend</div><div class="val" id="fe-ams">—</div></div>
+          </div>
+
+          <h3 style="margin-top:18px;">Actionable Retention Recommendations</h3>
+          <ul class="tips" id="res-tips"><li>Run prediction to view recommendations.</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODEL COMPARISON -->
+    <section id="tab-compare" class="section">
+      <div class="card">
+        <h2>5-Fold Stratified Cross-Validation Comparison (Training Set: 5,634 customers)</h2>
+        <p class="muted" style="margin-bottom:12px;">Average Precision is the primary comparison metric due to 73.5% vs 26.5% class imbalance. Notice how untuned Decision Tree memorizes training data (Train AP = 1.0000 vs Val AP = 0.3814).</p>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">Val Avg Prec</th>
+                <th class="num">Train Avg Prec</th>
+                <th class="num">Overfit Gap</th>
+                <th class="num">Val ROC-AUC</th>
+                <th class="num">Val F1</th>
+                <th class="num">Val Precision</th>
+                <th class="num">Val Recall</th>
+                <th class="num">Val Accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="cv-table-body"></tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:18px;">Visual Metric Bars Across Models (Validation Scores)</h3>
+        <div id="cv-visual-bars" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Hyperparameter Tuning (Before vs After)</h2>
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Search Method</th><th class="num">Default AP</th><th class="num">Tuned AP</th><th class="num">Gain</th></tr>
+            </thead>
+            <tbody id="tuning-table-body"></tbody>
+          </table>
+          <p class="muted" style="margin-top:12px;">Tuned <strong>Gradient Boosting</strong> (<code>n_estimators=200</code>, <code>learning_rate=0.01</code>, <code>max_depth=5</code>, <code>subsample=0.9</code>) achieved the highest CV Average Precision (<strong>0.6701</strong>) and was selected as the final production pipeline.</p>
+        </div>
+
+        <div class="card">
+          <h2>Interactive Test Threshold Simulator (n = 1,409)</h2>
+          <p class="muted" id="thr-methodology-note">Retrospective evaluation on the held-out test set (n = 1,409) — not used to select a new optimal threshold.</p>
+          <div class="slider-row">
+            <input type="range" id="thr-slider" min="0.100" max="0.800" step="0.001" value="0.297" oninput="updateThresholdSim(this.value)" />
+            <strong id="thr-display" style="min-width:60px;">0.297</strong>
+            <button class="btn" id="btn-opt-thr" onclick="setSimThr(DASH ? DASH.metadata.optimal_threshold : 0.297)">Optimal (0.297)</button>
+            <button class="btn" onclick="setSimThr(0.500)">Default (0.500)</button>
+          </div>
+          <div class="mini-grid">
+            <div class="mini-box"><div class="lbl">Churn Precision</div><div class="val" id="sim-prec">—</div></div>
+            <div class="mini-box"><div class="lbl">Churn Recall</div><div class="val" id="sim-rec">—</div></div>
+            <div class="mini-box"><div class="lbl">Churn F1 Score</div><div class="val" id="sim-f1">—</div></div>
+            <div class="mini-box"><div class="lbl">Overall Accuracy</div><div class="val" id="sim-acc">—</div></div>
+          </div>
+          <div class="cm-grid">
+            <div class="cm-cell"><div class="muted">True Negative (Stayed)</div><div class="big" id="sim-tn" style="color:var(--success)">—</div></div>
+            <div class="cm-cell"><div class="muted">False Positive (False Alarm)</div><div class="big" id="sim-fp" style="color:var(--warn)">—</div></div>
+            <div class="cm-cell"><div class="muted">False Negative (Missed Churn)</div><div class="big" id="sim-fn" style="color:var(--danger)">—</div></div>
+            <div class="cm-cell"><div class="muted">True Positive (Caught Churn)</div><div class="big" id="sim-tp" style="color:var(--accent)">—</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: IMPORTANCE & CHARTS -->
+    <section id="tab-insights" class="section">
+      <div class="card">
+        <h2>Permutation Feature Importance (Held-Out Test Set, 15 Repeats)</h2>
+        <p class="muted" style="margin-bottom:14px;">Measures drop in Average Precision when each feature is randomly shuffled.</p>
+        <div id="perm-bars"></div>
+      </div>
+
+      <h2 style="margin:18px 0 12px; font-size:1.1rem;">Generated Analytical &amp; Evaluation Figures (9 Plots)</h2>
+      <div class="gallery" id="fig-gallery"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="zoom-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-inner">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <strong id="zoom-title">Chart</strong>
+        <button class="btn" onclick="closeModal()">Close ✕</button>
+      </div>
+      <img id="zoom-img" src="" alt="Zoomed Figure" />
+    </div>
+  </div>
+
+  <script>
+    let DASH = null;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function openModal(src, title) {
+      document.getElementById('zoom-img').src = src;
+      document.getElementById('zoom-title').textContent = title;
+      document.getElementById('zoom-modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('zoom-modal').classList.remove('open');
+    }
+
+    function syncTotalCharges() {
+      const form = document.getElementById('predict-form');
+      const t = parseFloat(form.tenure.value || 0);
+      const m = parseFloat(form.MonthlyCharges.value || 0);
+      form.TotalCharges.value = (t * m).toFixed(1);
+    }
+
+    function syncServiceDependencies() {
+      const form = document.getElementById('predict-form');
+      const net = form.InternetService.value;
+      const addons = ['OnlineSecurity', 'TechSupport', 'OnlineBackup', 'DeviceProtection', 'StreamingTV', 'StreamingMovies'];
+      addons.forEach(name => {
+        if (net === 'No') {
+          form[name].value = 'No internet service';
+        } else if (form[name].value === 'No internet service') {
+          form[name].value = 'No';
+        }
+      });
+      if (form.PhoneService.value === 'No') {
+        form.MultipleLines.value = 'No phone service';
+      } else if (form.MultipleLines.value === 'No phone service') {
+        form.MultipleLines.value = 'No';
+      }
+    }
+
+    function applyPreset(kind) {
+      document.getElementById('sample-actual-badge').textContent = '';
+      const presets = {
+        high: { Contract:'Month-to-month', tenure:2, MonthlyCharges:85.5, TotalCharges:171, InternetService:'Fiber optic', PaymentMethod:'Electronic check', OnlineSecurity:'No', TechSupport:'No', OnlineBackup:'No', DeviceProtection:'No', StreamingTV:'Yes', StreamingMovies:'No', PaperlessBilling:'Yes', PhoneService:'Yes', MultipleLines:'No', SeniorCitizen:'0', Partner:'No', Dependents:'No', gender:'Female' },
+        mid: { Contract:'One year', tenure:18, MonthlyCharges:58.0, TotalCharges:1044, InternetService:'DSL', PaymentMethod:'Mailed check', OnlineSecurity:'Yes', TechSupport:'No', OnlineBackup:'No', DeviceProtection:'No', StreamingTV:'No', StreamingMovies:'No', PaperlessBilling:'Yes', PhoneService:'Yes', MultipleLines:'Yes', SeniorCitizen:'1', Partner:'Yes', Dependents:'No', gender:'Male' },
+        low: { Contract:'Two year', tenure:60, MonthlyCharges:65.0, TotalCharges:3900, InternetService:'DSL', PaymentMethod:'Bank transfer (automatic)', OnlineSecurity:'Yes', TechSupport:'Yes', OnlineBackup:'Yes', DeviceProtection:'Yes', StreamingTV:'No', StreamingMovies:'No', PaperlessBilling:'No', PhoneService:'Yes', MultipleLines:'Yes', SeniorCitizen:'0', Partner:'Yes', Dependents:'Yes', gender:'Male' },
+      };
+      const form = document.getElementById('predict-form');
+      const p = presets[kind];
+      Object.keys(p).forEach(k => { if (form[k]) form[k].value = p[k]; });
+      runPredict();
+    }
+
+    async function loadRandomDemoCustomer() {
+      const res = await fetch('/api/random-demo-customer');
+      const data = await res.json();
+      const form = document.getElementById('predict-form');
+      const c = data.customer;
+      Object.keys(c).forEach(k => { if (form[k]) form[k].value = String(c[k]); });
+      document.getElementById('sample-actual-badge').textContent = `${c.customerID} — ${data.note}`;
+      runPredict();
+    }
+
+    async function runPredict() {
+      const form = document.getElementById('predict-form');
+      const payload = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      document.getElementById('res-prob').textContent = out.probability_pct + '%';
+      const bar = document.getElementById('res-bar');
+      bar.style.width = Math.min(100, out.probability_pct) + '%';
+
+      const riskBadge = document.getElementById('res-risk');
+      riskBadge.textContent = out.risk_level + ' Risk';
+      riskBadge.className = 'badge ' + (out.probability >= out.threshold_used ? 'badge-danger' : (out.probability >= 0.18 ? 'badge-warn' : 'badge-success'));
+      bar.style.background = out.probability >= out.threshold_used ? 'var(--danger)' : (out.probability >= 0.18 ? 'var(--warn)' : 'var(--success)');
+
+      document.getElementById('res-dec-opt').innerHTML = out.predicted_churn_opt ? '<span style="color:var(--danger)">CHURN (Flagged)</span>' : '<span style="color:var(--success)">RETAIN (No Churn)</span>';
+      document.getElementById('res-dec-050').innerHTML = out.predicted_churn_050 ? '<span style="color:var(--danger)">CHURN</span>' : '<span style="color:var(--success)">RETAIN</span>';
+
+      document.getElementById('fe-sc').textContent = out.engineered.ServiceCount + ' / 8';
+      document.getElementById('fe-ap').textContent = out.engineered.AutomaticPayment ? 'Yes (1)' : 'No (0)';
+      document.getElementById('fe-tg').textContent = out.engineered.TenureGroup === 'nan' ? 'New (0 mo)' : out.engineered.TenureGroup;
+      document.getElementById('fe-ams').textContent = '$' + out.engineered.AvgMonthlySpend;
+
+      document.getElementById('res-tips').innerHTML = out.recommendations.map(t => `<li>${t}</li>`).join('');
+    }
+
+    function setSimThr(val) {
+      document.getElementById('thr-slider').value = val;
+      updateThresholdSim(val);
+    }
+
+    function updateThresholdSim(val) {
+      if (!DASH || !DASH.threshold_metrics) return;
+      const thr = parseFloat(val);
+      const key = thr.toFixed(3);
+      document.getElementById('thr-display').textContent = key;
+      const row = DASH.threshold_metrics[key];
+      if (!row) return;
+
+      document.getElementById('sim-prec').textContent = (row.precision * 100).toFixed(1) + '%';
+      document.getElementById('sim-rec').textContent = (row.recall * 100).toFixed(1) + '%';
+      document.getElementById('sim-f1').textContent = row.f1.toFixed(4);
+      document.getElementById('sim-acc').textContent = (row.accuracy * 100).toFixed(1) + '%';
+      document.getElementById('sim-tp').textContent = row.tp;
+      document.getElementById('sim-tn').textContent = row.tn;
+      document.getElementById('sim-fp').textContent = row.fp;
+      document.getElementById('sim-fn').textContent = row.fn;
+    }
+
+    const FIG_LABELS = {
+      'cv_model_comparison.png': '5-Fold Cross-Validation Model Comparison',
+      'threshold_optimisation.png': 'Precision-Recall Curve & F1 vs Decision Threshold (OOF)',
+      'confusion_matrices.png': 'Test Confusion Matrices: Default (0.50) vs Optimal (0.297)',
+      'roc_curve.png': 'ROC Curve — Gradient Boosting on Held-Out Test Set',
+      'permutation_importance.png': 'Permutation Feature Importance (Test Set, 15 Repeats)',
+      'model_feature_importance.png': 'Gradient Boosting Internal Feature Importance (Top 20)',
+      'scatter_tenure_monthly_churn.png': 'Multivariate EDA: Tenure vs Monthly Charges by Churn',
+      'heatmap_contract_internet_churn.png': 'Multivariate EDA: Churn Rate & Count by Contract × Internet',
+      'correlation_heatmap.png': 'Pearson Correlation Heatmap (Training Set)',
+    };
+
+    async function init() {
+      const res = await fetch('/api/dashboard');
+      DASH = await res.json();
+      const m = DASH.metadata;
+      document.getElementById('kpi-model').textContent = m.model_name;
+      document.getElementById('kpi-cv-ap').textContent = m.cv_avg_precision.toFixed(4);
+      document.getElementById('kpi-roc').textContent = m.test_roc_auc.toFixed(4);
+      document.getElementById('kpi-test-ap').textContent = m.test_avg_precision.toFixed(4);
+      document.getElementById('kpi-thr').textContent = m.optimal_threshold.toFixed(4);
+      document.getElementById('lbl-dec-opt').textContent = `Decision @ Optimal (${m.optimal_threshold.toFixed(3)})`;
+      document.getElementById('btn-opt-thr').textContent = `Optimal (${m.optimal_threshold.toFixed(3)})`;
+      if (DASH.threshold_methodology_note) {
+        document.getElementById('thr-methodology-note').textContent = DASH.threshold_methodology_note;
+      }
+
+      // CV comparison table
+      const tbody = document.getElementById('cv-table-body');
+      tbody.innerHTML = DASH.cv_comparison.map(r => {
+        const gap = (r.Train_average_precision - r.Val_average_precision).toFixed(4);
+        const cls = r.Model === 'Gradient Boosting' || r.Model === 'Logistic Regression' ? 'highlight' : '';
+        return `<tr class="${cls}">
+          <td><strong>${r.Model}</strong></td>
+          <td class="num">${r.Val_average_precision.toFixed(4)}</td>
+          <td class="num">${r.Train_average_precision.toFixed(4)}</td>
+          <td class="num">${gap}</td>
+          <td class="num">${r.Val_roc_auc.toFixed(4)}</td>
+          <td class="num">${r.Val_f1.toFixed(4)}</td>
+          <td class="num">${r.Val_precision.toFixed(4)}</td>
+          <td class="num">${r.Val_recall.toFixed(4)}</td>
+          <td class="num">${r.Val_accuracy.toFixed(4)}</td>
+        </tr>`;
+      }).join('');
+
+      // Visual CV Metric Bars
+      document.getElementById('cv-visual-bars').innerHTML = DASH.cv_comparison.map(r => `
+        <div class="compare-bar-group">
+          <div><strong>${r.Model}</strong></div>
+          <div>
+            <div class="muted" style="font-size:0.75rem;">Avg Prec: <strong>${r.Val_average_precision.toFixed(4)}</strong></div>
+            <div class="mini-track"><div class="mini-fill" style="width:${(r.Val_average_precision*100).toFixed(1)}%; background:#38bdf8;"></div></div>
+          </div>
+          <div>
+            <div class="muted" style="font-size:0.75rem;">ROC-AUC: <strong>${r.Val_roc_auc.toFixed(4)}</strong></div>
+            <div class="mini-track"><div class="mini-fill" style="width:${(r.Val_roc_auc*100).toFixed(1)}%; background:#818cf8;"></div></div>
+          </div>
+          <div>
+            <div class="muted" style="font-size:0.75rem;">F1 Score: <strong>${r.Val_f1.toFixed(4)}</strong></div>
+            <div class="mini-track"><div class="mini-fill" style="width:${(r.Val_f1*100).toFixed(1)}%; background:#10b981;"></div></div>
+          </div>
+        </div>`).join('');
+
+      // Tuning table
+      document.getElementById('tuning-table-body').innerHTML = DASH.tuning_comparison.map(t => `
+        <tr class="${t.model === 'Gradient Boosting' ? 'highlight' : ''}">
+          <td><strong>${t.model}</strong></td>
+          <td>${t.method}</td>
+          <td class="num">${t.default_ap.toFixed(4)}</td>
+          <td class="num"><strong>${t.tuned_ap.toFixed(4)}</strong></td>
+          <td class="num" style="color:var(--success)">+${(t.tuned_ap - t.default_ap).toFixed(4)}</td>
+        </tr>`).join('');
+
+      // Permutation bars
+      const maxImp = Math.max(...DASH.permutation_importance.map(x => x.Importance));
+      document.getElementById('perm-bars').innerHTML = DASH.permutation_importance.map(x => {
+        const pct = Math.max(0, (x.Importance / maxImp) * 100);
+        return `<div class="h-bar-row">
+          <div>${x.Feature}</div>
+          <div class="h-bar-track"><div class="h-bar-fill" style="width:${pct}%"></div></div>
+          <div class="num">${x.Importance.toFixed(4)}</div>
+        </div>`;
+      }).join('');
+
+      // Gallery
+      document.getElementById('fig-gallery').innerHTML = DASH.figures.map(f => {
+        const title = FIG_LABELS[f] || f;
+        return `<div class="fig-card" onclick="openModal('/figures/${f}', '${title.replace(/'/g, "\\'")}')">
+          <div class="fig-title"><span>${title}</span><span class="fig-hint">Click to zoom 🔍</span></div>
+          <img src="/figures/${f}" alt="${f}" loading="lazy" />
+        </div>`;
+      }).join('');
+
+      setSimThr(m.optimal_threshold);
+      runPredict();
+    }
+
+    init();
+  </script>
+</body>
+</html>
